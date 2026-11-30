@@ -4,7 +4,7 @@
   }
   @if (balances()) {
     @if (!hasRows()) {
-      <p class="report-reference">Os avisos de saldo entre competências têm caráter informativo. <a href="https://www.siconfi.tesouro.gov.br/siconfi/pages/public/conteudo/conteudo.jsf?id=54103">Comunicado do Tesouro Nacional</a>.</p>
+      <p class="report-reference">Os avisos de saldo entre competências têm caráter informativo.</p>
     }
     <p role="status" aria-live="polite" [class.sr-only]="hasRows()">{{ status() }}</p>
     @for (comparison of comparisons(); track comparison.result.direction) {
@@ -69,9 +69,6 @@
           @if (result.differences.length) {
             <p>Total de avisos de divergência {{ result.differences.length }}</p>
           }
-          @if (result.inferredDifferences?.length) {
-            <p>Total de avisos com zero inferido {{ result.inferredDifferences.length }}</p>
-          }
           @if (pageCount > 1) {
             <nav class="pagination" [attr.aria-label]="'Paginação da comparação com a competência ' + referenceMonth(result)">
               <button type="button" class="secondary" (click)="movePage(result.direction, -1)" [disabled]="page === 1">Anterior</button>
@@ -79,8 +76,6 @@
               <button type="button" class="secondary" (click)="movePage(result.direction, 1)" [disabled]="page === pageCount">Próxima</button>
             </nav>
           }
-          <ng-container [ngTemplateOutlet]="pairDetails"></ng-container>
-          <p class="report-reference"><a href="https://www.siconfi.tesouro.gov.br/siconfi/pages/public/conteudo/conteudo.jsf?id=54103">Comunicado do Tesouro Nacional</a>.</p>
         </div>
       } @else {
         <section class="report-direction">
@@ -92,21 +87,8 @@
           @if (result.message) {
             <p>{{ result.message }}</p>
           }
-          @if (result.state !== 'Sem referência na API') {
-            <ng-container [ngTemplateOutlet]="pairDetails"></ng-container>
-          }
         </section>
       }
-      <ng-template #pairDetails>
-        @if (result.missingInCsv || result.missingInSiconfi) {
-          <p>{{ result.missingInCsv + result.missingInSiconfi }} combinações sem par · {{ result.missingInCsv }} só no Siconfi e {{ result.missingInSiconfi }} só no CSV.</p>
-          @if (result.zeroWithoutPair; as zero) {
-            @if (zero.csv || zero.siconfi) {
-              <p>Entre as combinações sem par, o saldo líquido é zero em {{ zero.csv }} das que só constam no CSV e em {{ zero.siconfi }} das que só constam no Siconfi.</p>
-            }
-          }
-        }
-      </ng-template>
       </section>
     }
   } @else if (period() === '2026-13') {

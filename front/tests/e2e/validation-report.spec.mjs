@@ -81,7 +81,7 @@ test('exige CSV em UTF-8, orienta a reexportação e omite o histórico manual',
   await mockSiconfi(context, baseURL, filters => { calls.push(filters); return []; });
   await page.goto('/');
   const input = page.getByLabel('Arquivo MSC em CSV');
-  await expect(input).toHaveAccessibleDescription(/^Use um arquivo CSV em UTF-8\./);
+  await expect(input).toHaveAccessibleDescription(/arquivo CSV da Matriz de Saldos Contábeis/);
   await expect(page.getByLabel('Codificação', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Histórico público do Siconfi', includeHidden: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Abrir histórico|Consultar histórico/, includeHidden: true })).toHaveCount(0);
@@ -372,8 +372,11 @@ test('consulta automaticamente e mantém a divergência do mês anterior apenas 
   await expect(notices.getByText('Os avisos possuem caráter informativo e não são impeditivos.')).toBeVisible();
   await expect(notices.getByText(/^Comparação parcial:/)).toHaveCount(0);
   await expect(table.locator('tbody').getByRole('row')).toHaveCount(1);
-  await expect(notices.getByText('2 combinações sem par · 1 só no Siconfi e 1 só no CSV.')).toBeVisible();
-  await expect(notices.getByText('Entre as combinações sem par, o saldo líquido é zero em 1 das que só constam no CSV e em 1 das que só constam no Siconfi.')).toBeVisible();
+  await expect(notices.getByRole('region', { name: 'Comparação com o mês anterior' })).toBeVisible();
+  await expect(notices.getByRole('status')).toHaveText('Confira o resultado da comparação.');
+  await expect(notices.getByRole('region', { name: 'Comparação com o mês seguinte' })).toHaveCount(0);
+  await expect(notices.getByText(/combinações sem par|Entre as combinações sem par/)).toHaveCount(0);
+  await expect(notices.getByRole('link', { name: 'Comunicado do Tesouro Nacional' })).toHaveCount(0);
 
   await page.emulateMedia({ media: 'print' });
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
@@ -399,6 +402,8 @@ test('não sinaliza atenção quando há somente ausência de referência na API
   await noticesTab.click();
   const notices = page.getByRole('tabpanel', { name: 'Avisos' });
   await expect(notices.getByText('Sem referência na API')).toBeVisible({ timeout: 15_000 });
+  await expect(notices.getByRole('region', { name: 'Comparação com o mês anterior' })).toBeVisible();
+  await expect(notices.getByRole('link', { name: 'Comunicado do Tesouro Nacional' })).toHaveCount(0);
   await expect(noticesTab.locator('.report-tab-spinner')).toHaveCount(0);
   await expect(noticesTab.getByText('!', { exact: true })).toHaveCount(0);
   await expect(noticesTab).toHaveAccessibleDescription('');
@@ -414,6 +419,7 @@ test('trata HTTP 503 como comparação inconclusiva apenas em Avisos', async ({ 
   const notices = page.getByRole('tabpanel', { name: 'Avisos' });
   await expect(notices.getByText('Inconclusiva', { exact: true })).toHaveCount(2, { timeout: 25_000 });
   await expect(notices.getByText('O Siconfi respondeu com erro HTTP 503.', { exact: true })).toHaveCount(2);
+  await expect(notices.getByRole('region', { name: 'Comparação com o mês seguinte' })).toContainText('HTTP 503');
   await expect(notices.getByRole('table', { name: 'Avisos da comparação entre competências' })).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Resultado' }).click();
@@ -680,8 +686,8 @@ test('mostra cada aviso com zero inferido e reinicia a paginação ao revalidar'
   const table = notices.getByRole('table', { name: 'Avisos da comparação entre competências' });
   const pagination = notices.getByRole('navigation', { name: 'Paginação da comparação com a competência setembro de 2026' });
   await expect(notices.getByRole('checkbox')).toHaveCount(0);
-  await expect(notices.getByText('60 combinações sem par · 55 só no Siconfi e 5 só no CSV.')).toBeVisible({ timeout: 20_000 });
-  await expect(notices.getByText('Total de avisos com zero inferido 60', { exact: true })).toBeVisible();
+  await expect(table).toBeVisible({ timeout: 20_000 });
+  await expect(notices.getByText(/Total de avisos com zero inferido|combinações sem par/)).toHaveCount(0);
   const csv = table.getByRole('row', { name: new RegExp(localOnly) });
   const api = table.getByRole('row', { name: new RegExp(creditAccount) });
   await expect(csv.getByText('Saldo inicial da MSC: R$ 3,00 (D)', { exact: true })).toBeVisible();

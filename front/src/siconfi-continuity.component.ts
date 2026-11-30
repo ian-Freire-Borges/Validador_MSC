@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, signal } from '@angular/core';
 import type { OnChanges, OnDestroy } from '@angular/core';
 import type { MonthlyBalances } from './monthly-balances.ts';
@@ -9,7 +8,6 @@ import { advisoryBalance, formatCompetence } from './report-presentation.ts';
 
 @Component({
   selector: 'msc-siconfi-continuity',
-  imports: [NgTemplateOutlet],
   templateUrl: './siconfi-continuity.html',
 })
 export class SiconfiContinuity implements OnChanges, OnDestroy {
@@ -22,7 +20,8 @@ export class SiconfiContinuity implements OnChanges, OnDestroy {
   readonly busy = signal(false);
   readonly status = signal('');
   readonly results = signal<MonthlyComparisonResult[]>([]);
-  readonly comparisons = computed(() => this.results().map(result => {
+  readonly comparisons = computed(() => this.results().filter(result =>
+    result.direction === 'anterior' || result.state !== 'Sem referência na API').map(result => {
     const rows = [...result.differences, ...(result.inferredDifferences ?? []).map(entry => ({
       key: entry.key,
       official: entry.source === 'Siconfi' ? entry.observed : null,
